@@ -69,6 +69,8 @@ export enum Combiner {
     SwappedTriangular = 'SwappedTriangular',
     Recycle = 'Recycle',
     Apply = 'Apply',
+    OrbitApply = 'OrbitApply',
+    SwappedOrbitApply = 'SwappedOrbitApply',
     MixedRadix = 'Mixed Radix',
 }
 function maxBinaryDigits(a: number, b: number): number {
@@ -572,15 +574,26 @@ export class Sequence {
         const lcm = Numbers.lcm(x.size(), y.size());
         switch (combiner) {
             case Combiner.Apply:
-                for (let i = 0; i < y.size(); i++) {
-                    if (operationFn) {
-                        let index: number = y.get(i)!;
-                        while (index < 0) index += x.size();
-                        while (index >= x.size()) index -= x.size();
-                        o.concat(operationFn(x.get(index)!, y.get(i % y.size())!));
+            case Combiner.OrbitApply:
+            case Combiner.SwappedOrbitApply: {
+                const apply = (values: number[], indices: number[]) => {
+                    if (!operationFn || !values.length) return;
+                    for (const index of indices) {
+                        const wrapped = ((index % values.length) + values.length) % values.length;
+                        for (const value of operationFn(values[wrapped], index)) o.add(value);
+                    }
+                };
+                if (combiner === Combiner.Apply) {
+                    apply(x.items, y.items);
+                } else {
+                    const swapped = combiner === Combiner.SwappedOrbitApply;
+                    for (const power of Numbers.permutationOrbit(swapped ? y.items : x.items)) {
+                        if (swapped) apply(x.items, power);
+                        else apply(power, y.items);
                     }
                 }
                 break;
+            }
             case Combiner.Divisive:
                 for (let i = 0; i < lcm; i++) {
                     if (operationFn) {

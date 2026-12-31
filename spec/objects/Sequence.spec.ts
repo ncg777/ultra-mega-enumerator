@@ -119,6 +119,39 @@ describe('Sequence Class', () => {
         expect(result.toArray()).toEqual([1, 2]);
     });
 
+    test('OrbitApply indexes each power of X through the identity', () => {
+        const x = new Sequence(1, 2, 0);
+        const y = new Sequence(0, 2, 1, 1);
+        expect(Sequence.combine(Combiner.OrbitApply, Operation.X, x, y).toArray())
+            .toEqual([1, 0, 2, 2, 2, 1, 0, 0, 0, 2, 1, 1]);
+        expect(x.toArray()).toEqual([1, 2, 0]);
+    });
+
+    test('SwappedOrbitApply uses powers of Y as indices into fixed X', () => {
+        const x = new Sequence(10, 20, 30);
+        const y = new Sequence(1, 2, 0);
+        expect(Sequence.combine(Combiner.SwappedOrbitApply, Operation.X, x, y).toArray())
+            .toEqual([20, 30, 10, 30, 10, 20, 10, 20, 30]);
+        expect(y.toArray()).toEqual([1, 2, 0]);
+    });
+
+    test('identity runs once and wraps indices only for lookup', () => {
+        expect(Sequence.combine(Combiner.OrbitApply, Operation.Add,
+            new Sequence(0, 1), new Sequence(-1, 4)).toArray()).toEqual([0, 4]);
+        expect(Sequence.combine(Combiner.SwappedOrbitApply, Operation.Subtract,
+            new Sequence(10), new Sequence(1, 0)).toArray()).toEqual([9, 10, 10, 9]);
+    });
+
+    test('orbit combiners reject invalid permutations and allow empty fixed inputs', () => {
+        const p = new Sequence(1, 0);
+        const empty = new Sequence();
+        expect(() => Sequence.combine(Combiner.OrbitApply, Operation.X, new Sequence(1, 1), p)).toThrow();
+        expect(() => Sequence.combine(Combiner.SwappedOrbitApply, Operation.X, p, empty)).toThrow();
+        expect(Sequence.combine(Combiner.OrbitApply, Operation.X, p, empty).toArray()).toEqual([]);
+        expect(Sequence.combine(Combiner.SwappedOrbitApply, Operation.X, empty, p).toArray()).toEqual([]);
+        expect(Sequence.combine(Combiner.Apply, Operation.X, empty, p).toArray()).toEqual([]);
+    });
+
     test('combine() with Combiner.Divisive should return the correct result for divisive combining', () => {
         const x = new Sequence(1, 2);
         const y = new Sequence(2, 3);

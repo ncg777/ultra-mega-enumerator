@@ -69,3 +69,26 @@ The library also provides the following combinatorial objects in the objects/ di
 - Combination: A representation of a mathematical combination.
 - Composition: A representation of a mathematical composition.
 - more...
+
+### Applying a permutation orbit
+
+Both orbit combiners concatenate the results of `Apply` for successive powers
+of a nonempty permutation of 0 through n - 1. They start with the supplied
+permutation and include the identity once at the end.
+
+```ts
+import { Combiner, Operation, Sequence } from 'ultra-mega-enumerator';
+
+const p = new Sequence(1, 2, 0);
+
+// OrbitApply varies X and keeps the indices Y fixed.
+Sequence.combine(Combiner.OrbitApply, Operation.X, p, new Sequence(0, 2, 1, 1))
+    .toArray(); // [1, 0, 2, 2, 2, 1, 0, 0, 0, 2, 1, 1]
+
+// SwappedOrbitApply varies Y and keeps the values X fixed.
+Sequence.combine(Combiner.SwappedOrbitApply, Operation.X, new Sequence(10, 20, 30), p)
+    .toArray(); // [20, 30, 10, 30, 10, 20, 10, 20, 30]
+```
+
+Each operation receives the looked-up value and the original index in that
+order. Indices wrap around X. An empty fixed sequence produces an empty result.

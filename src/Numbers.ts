@@ -298,7 +298,7 @@ export class Numbers {
         return parseInt(binaryArray.reverse().join(''), 2);
     }
 
-    static getPermutationNumber(permutation: number[]): number {
+    private static validatePermutation(permutation: number[]): void {
         if (permutation === null || permutation === undefined) {
             throw new Error("getPermutationNumber: input cannot be null or undefined");
         }
@@ -321,7 +321,11 @@ export class Numbers {
             }
             seen.add(v);
         }
+    }
 
+    static getPermutationNumber(permutation: number[]): number {
+        Numbers.validatePermutation(permutation);
+        const m = permutation.length;
         // Base case: [0] -> 0
         if (m === 1) {
             return 0;
@@ -403,22 +407,21 @@ export class Numbers {
         return permutation;
     }
 
-    static getPermutationOrbitNumbers(permutation: number[]): number[] {
-        Numbers.getPermutationNumber(permutation); // validates; throws if invalid
-
-        const n = permutation.length;
-        const isIdentity = (p: number[]) => p.every((v, i) => v === i);
-
-        const orbit: number[] = [];
+    /** Yield successive powers of a permutation, ending with the identity. */
+    static *permutationOrbit(permutation: number[]): Generator<number[]> {
+        Numbers.validatePermutation(permutation);
         let current = [...permutation];
-
-        while (!isIdentity(current)) {
-            orbit.push(Numbers.getPermutationNumber(current));
-            current = current.map(v => permutation[v]);
+        while (true) {
+            const identity = current.every((v, i) => v === i);
+            const next = identity ? undefined : current.map(v => permutation[v]);
+            yield current;
+            if (!next) return;
+            current = next;
         }
+    }
 
-        orbit.push(Numbers.getPermutationNumber(Array.from({ length: n }, (_, i) => i)));
-        return orbit;
+    static getPermutationOrbitNumbers(permutation: number[]): number[] {
+        return Array.from(Numbers.permutationOrbit(permutation), Numbers.getPermutationNumber);
     }
 
     static permuteBits(a: number, b: number): number {
